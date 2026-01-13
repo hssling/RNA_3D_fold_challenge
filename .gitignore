@@ -1,0 +1,15 @@
+data/
+outputs/
+logs/
+.venv/
+__pycache__/
+*.pyc
+*.pt
+*.pth
+*.ckpt
+*.npz
+.env
+kaggle.json
+submission*.csv
+*.zip
+tmp_native.pdb

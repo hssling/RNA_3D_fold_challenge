@@ -1,0 +1,54 @@
+name: Kaggle Kernel Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "pull or push"
+        required: true
+        default: "pull"
+      kernel:
+        description: "Kaggle kernel slug (owner/kernel-name)"
+        required: true
+        default: "jkhospital/notebooke4b15e3e02"
+      path:
+        description: "Local path for kernel files"
+        required: true
+        default: "kaggle_kernels/notebooke4b15e3e02"
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade pip kaggle
+
+      - name: Configure Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p ~/.kaggle
+          cat > ~/.kaggle/kaggle.json <<EOF
+          {"username":"${KAGGLE_USERNAME}","key":"${KAGGLE_KEY}"}
+          EOF
+          chmod 600 ~/.kaggle/kaggle.json
+
+      - name: Pull kernel
+        if: ${{ inputs.action == 'pull' }}
+        run: |
+          mkdir -p "${{ inputs.path }}"
+          kaggle kernels pull "${{ inputs.kernel }}" -p "${{ inputs.path }}"
+
+      - name: Push kernel
+        if: ${{ inputs.action == 'push' }}
+        run: |
+          kaggle kernels push -p "${{ inputs.path }}"

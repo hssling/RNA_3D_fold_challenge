@@ -1,0 +1,50 @@
+name: Kaggle Submit
+
+on:
+  workflow_dispatch:
+    inputs:
+      competition:
+        description: "Kaggle competition slug"
+        required: true
+        default: "stanford-rna-3d-folding-2"
+      submission_file:
+        description: "Path to submission CSV in repo"
+        required: true
+        default: "submission.csv"
+      message:
+        description: "Submission description"
+        required: true
+        default: "GitHub Actions submission"
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI
+        run: python -m pip install --upgrade pip kaggle
+
+      - name: Configure Kaggle credentials
+        env:
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+        run: |
+          mkdir -p ~/.kaggle
+          cat > ~/.kaggle/kaggle.json <<EOF
+          {"username":"${KAGGLE_USERNAME}","key":"${KAGGLE_KEY}"}
+          EOF
+          chmod 600 ~/.kaggle/kaggle.json
+
+      - name: Submit to Kaggle
+        run: |
+          kaggle competitions submit \
+            -c "${{ inputs.competition }}" \
+            -f "${{ inputs.submission_file }}" \
+            -m "${{ inputs.message }}"
